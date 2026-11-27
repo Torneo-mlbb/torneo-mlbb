@@ -20,6 +20,8 @@
     }
   </script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
@@ -71,55 +73,74 @@
     .banner-3v3 { border: 1px solid rgba(6, 182, 212, 0.3); }
     .banner-5v5 { border: 1px solid rgba(168, 85, 247, 0.3); }
 
-    .tree-scroll-wrapper {
+    /* Conectores de llaves para el Árbol Esquemático por Bloques y Match 2 */
+    .bracket-pair-left {
+      border-right: 3px solid #f59e0b;
+      border-top: 3px solid #f59e0b;
+      border-bottom: 3px solid #f59e0b;
+      border-top-right-radius: 6px;
+      border-bottom-right-radius: 6px;
       position: relative;
-      overflow-x: auto;
-      min-height: 650px;
-      padding: 24px;
     }
-
-    #arbol-esquematico-container {
-      position: relative;
-      display: flex;
-      flex-direction: row;
-      gap: 90px;
-      align-items: stretch;
-      min-width: max-content;
-      z-index: 2;
-    }
-
-    .tree-column {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-around;
-      min-width: 200px;
-    }
-
-    .tree-match-wrapper {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin: 12px 0;
-      min-height: 70px;
-    }
-
-    .tree-card {
-      width: 190px;
-      transition: transform 0.2s, box-shadow 0.2s;
-    }
-    .tree-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 20px rgba(245, 158, 11, 0.15);
-    }
-
-    #tree-svg-overlay {
+    .bracket-pair-left::after {
+      content: '';
       position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 1;
+      right: -10px;
+      top: 50%;
+      width: 10px;
+      height: 3px;
+      background-color: #f59e0b;
+    }
+    .bracket-pair-right {
+      border-left: 3px solid #f59e0b;
+      border-top: 3px solid #f59e0b;
+      border-bottom: 3px solid #f59e0b;
+      border-top-left-radius: 6px;
+      border-bottom-left-radius: 6px;
+      position: relative;
+    }
+    .bracket-pair-right::after {
+      content: '';
+      position: absolute;
+      left: -10px;
+      top: 50%;
+      width: 10px;
+      height: 3px;
+      background-color: #f59e0b;
+    }
+    .bracket-pair-amber-left {
+      border-right: 3px solid #fbbf24;
+      border-top: 3px solid #fbbf24;
+      border-bottom: 3px solid #fbbf24;
+      border-top-right-radius: 6px;
+      border-bottom-right-radius: 6px;
+      position: relative;
+    }
+    .bracket-pair-amber-left::after {
+      content: '';
+      position: absolute;
+      right: -10px;
+      top: 50%;
+      width: 10px;
+      height: 3px;
+      background-color: #fbbf24;
+    }
+    .bracket-pair-amber-right {
+      border-left: 3px solid #fbbf24;
+      border-top: 3px solid #fbbf24;
+      border-bottom: 3px solid #fbbf24;
+      border-top-left-radius: 6px;
+      border-bottom-left-radius: 6px;
+      position: relative;
+    }
+    .bracket-pair-amber-right::after {
+      content: '';
+      position: absolute;
+      left: -10px;
+      top: 50%;
+      width: 10px;
+      height: 3px;
+      background-color: #fbbf24;
     }
   </style>
 </head>
@@ -222,6 +243,7 @@
     <!-- APLICACIÓN PRINCIPAL -->
     <div id="tournament-app-container" class="hidden space-y-6">
       
+      <!-- PANEL SUPER ADMIN (DARIFICO) - INTACTO EN ADMINISTRACIÓN Y HORARIOS + BOTONES MATCH 2 -->
       <section id="super-admin-panel" class="hidden mb-6 bg-mldark-800/90 border border-amber-500/50 rounded-2xl p-5 shadow-2xl space-y-4">
         <div class="flex items-center justify-between border-b border-amber-500/30 pb-3">
           <h2 class="text-sm font-black text-amber-400 flex items-center gap-2">
@@ -262,14 +284,20 @@
         </div>
 
         <div class="flex flex-wrap gap-3">
-          <button onclick="iniciarSorteoMatematico()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2.5 px-4 rounded-lg transition shadow-md flex items-center gap-2 cursor-pointer">
+          <button id="btn-sortear-match1" onclick="iniciarSorteoMatematico()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2.5 px-4 rounded-lg transition shadow-md flex items-center gap-2 cursor-pointer">
             <i class="fa-solid fa-calculator"></i> Sortear y Distribuir Matemáticamente
           </button>
-          <button onclick="continuarSorteoRonda1()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs py-2.5 px-4 rounded-lg transition shadow-md flex items-center gap-2 cursor-pointer">
+          <button id="btn-continuar-match1" onclick="continuarSorteoRonda1()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs py-2.5 px-4 rounded-lg transition shadow-md flex items-center gap-2 cursor-pointer">
             <i class="fa-solid fa-forward-step"></i> Continúa Sorteo Partidas
           </button>
-          <button onclick="avanzarSiguienteRonda()" class="bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold text-xs py-2.5 px-4 rounded-lg transition shadow-md flex items-center gap-2 cursor-pointer">
+          <button id="btn-avanzar-match1" onclick="avanzarSiguienteRonda()" class="bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold text-xs py-2.5 px-4 rounded-lg transition shadow-md flex items-center gap-2 cursor-pointer">
             <i class="fa-solid fa-angles-right"></i> Pasar a Siguiente Ronda
+          </button>
+          <button id="btn-crear-match2-admin" onclick="generarMatch2Finalistas()" class="hidden bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs py-2.5 px-4 rounded-lg transition shadow-md items-center gap-2 cursor-pointer animate-pulse">
+            <i class="fa-solid fa-trophy"></i> Crear Cuadro Finalistas (Match 2)
+          </button>
+          <button id="btn-avanzar-match2" onclick="avanzarRondaMatch2()" class="hidden bg-amber-700 hover:bg-amber-600 text-white font-bold text-xs py-2.5 px-4 rounded-lg transition shadow-md items-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-forward"></i> Avance de Ronda Match 2
           </button>
           <button onclick="reiniciarTorneo()" class="bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-800 text-xs font-bold py-2.5 px-4 rounded-lg transition flex items-center gap-2 cursor-pointer">
             <i class="fa-solid fa-rotate-right"></i> Reiniciar Torneo
@@ -277,6 +305,7 @@
         </div>
       </section>
 
+      <!-- PANEL ADMIN DE SALA - INTACTO -->
       <section id="admin-room-panel" class="hidden mb-6 bg-mldark-800/90 border border-amber-500/30 rounded-2xl p-5 shadow-2xl space-y-4">
         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-slate-800 pb-3 gap-2">
           <div>
@@ -309,13 +338,16 @@
         </div>
       </section>
 
+      <!-- PESTAÑAS DE NAVEGACIÓN -->
       <div class="flex gap-2 border-b border-slate-800 pb-2 overflow-x-auto custom-scrollbar">
         <button id="tab-btn-registro" onclick="cambiarTab('registro')" class="px-4 py-2 text-xs font-bold rounded-lg bg-amber-500 text-slate-950 transition cursor-pointer whitespace-nowrap">📋 Inscripción</button>
         <button id="tab-btn-equipos" onclick="cambiarTab('equipos')" class="hidden px-4 py-2 text-xs font-bold rounded-lg bg-mldark-800 text-slate-400 hover:text-white transition cursor-pointer whitespace-nowrap">👥 Participantes/Equipos (<span id="count-registered-teams">0</span>)</button>
         <button id="tab-btn-bracket" onclick="cambiarTab('bracket')" class="px-4 py-2 text-xs font-bold rounded-lg bg-mldark-800 text-slate-400 hover:text-white transition cursor-pointer whitespace-nowrap">⚔️ Enfrentamientos & Horarios</button>
+        <button id="tab-btn-match2" onclick="cambiarTab('match2')" class="hidden px-4 py-2 text-xs font-bold rounded-lg bg-mldark-800 text-amber-400 hover:text-amber-300 border border-amber-500/40 transition cursor-pointer whitespace-nowrap items-center gap-1.5">🏆 Cuadro Finalistas (Match 2)</button>
         <button id="tab-btn-arbol" onclick="cambiarTab('arbol')" class="px-4 py-2 text-xs font-bold rounded-lg bg-mldark-800 text-slate-400 hover:text-white transition cursor-pointer whitespace-nowrap">🌳 Árbol Esquemático</button>
       </div>
 
+      <!-- TAB 1: INSCRIPCIÓN CON AVATARES + CÓDIGO + EXCEL -->
       <div id="tab-content-registro" class="bg-mldark-800/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
         <h3 class="text-sm font-bold text-amber-400 mb-4"><i class="fa-solid fa-user-plus mr-1"></i> Proceso de Inscripción <span id="reg-mode-title">1v1</span></h3>
         
@@ -358,6 +390,11 @@
             <label id="team-name-label" class="block text-xs font-semibold text-slate-400 mb-1">Nombre del Jugador / Alias:</label>
             <input type="text" id="team-name" placeholder="Ej: LancelotGod_99" class="w-full bg-mldark-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
           </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Foto de Perfil / Avatar (Se mostrará en el Árbol Esquemático):</label>
+            <input type="file" id="cap-avatar-file" accept="image/*" class="w-full bg-mldark-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-300 file:mr-4 file:py-1.5 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-amber-500 file:text-slate-950 hover:file:bg-amber-400 cursor-pointer">
+          </div>
           
           <div class="bg-mldark-900 p-3.5 rounded-xl border border-slate-800 space-y-2">
             <h4 id="cap-section-title" class="text-xs font-bold text-amber-400">👤 Datos del Jugador</h4>
@@ -386,6 +423,7 @@
         </div>
       </div>
 
+      <!-- TAB 2: PARTICIPANTES / EQUIPOS CON AVATAR -->
       <div id="tab-content-equipos" class="hidden bg-mldark-800/90 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
         <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
           <h3 class="text-sm font-bold text-amber-400">Participantes Registrados</h3>
@@ -399,6 +437,7 @@
         </div>
       </div>
 
+      <!-- TAB 3: ENFRENTAMIENTOS & HORARIOS (POR MESA/ADMIN - INTACTO + AVATARES) -->
       <div id="tab-content-bracket" class="hidden bg-mldark-800/90 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
         <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
           <h3 class="text-sm font-bold text-amber-400">Cuadro de Partidas</h3>
@@ -415,17 +454,51 @@
         </div>
       </div>
 
-      <div id="tab-content-arbol" class="hidden bg-mldark-800/90 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
-        <h3 class="text-sm font-bold text-amber-400 flex items-center justify-between">
-          <span class="flex items-center gap-2"><i class="fa-solid fa-sitemap"></i> Camino a la Final</span>
-          <span class="text-[11px] text-slate-400 font-normal">Alineación Dinámica con Corchetes Centrados</span>
-        </h3>
-        
-        <div class="tree-scroll-wrapper custom-scrollbar bg-mldark-900 rounded-xl border border-slate-800">
-          <svg id="tree-svg-overlay"></svg>
-          <div id="arbol-esquematico-container">
-            <p class="text-xs text-slate-500 italic">Genera los enfrentamientos desde el panel de Admin para ver el árbol.</p>
+      <!-- TAB 4: FASE FINAL (MATCH 2) -->
+      <div id="tab-content-match2" class="hidden bg-mldark-800/90 border border-amber-500/40 rounded-2xl p-5 md:p-6 shadow-xl space-y-6">
+        <div class="flex flex-wrap justify-between items-center border-b border-slate-800 pb-4 gap-4">
+          <div>
+            <h3 class="text-sm md:text-base font-black text-amber-400 uppercase">🏆 MATCH 2 &bull; FASE FINAL DE CAMPEONES</h3>
+            <p class="text-xs text-slate-400">Enfrentamiento directo y árbol esquemático de los ganadores de cada tabla del Match 1.</p>
           </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex bg-mldark-900 p-1 rounded-xl border border-amber-500/30">
+              <button id="m2-subview-partidas" onclick="cambiarSubVistaMatch2('partidas')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500 text-slate-950 cursor-pointer transition">
+                <i class="fa-solid fa-gamepad"></i> Partidas
+              </button>
+              <button id="m2-subview-arbol" onclick="cambiarSubVistaMatch2('arbol')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white cursor-pointer transition">
+                <i class="fa-solid fa-network-wired"></i> Árbol Esquemático
+              </button>
+            </div>
+            <button onclick="tomarCapturaMatch2()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-2 rounded-xl text-xs font-black cursor-pointer uppercase shadow-lg">
+              <i class="fa-solid fa-camera"></i> Capturar Cuadro Final
+            </button>
+          </div>
+        </div>
+
+        <div id="match2-cuadro-container" class="bg-mldark-900 p-5 rounded-2xl border border-amber-500/30 min-h-[300px] space-y-5">
+          <p class="text-xs text-slate-500 italic text-center py-8">Aún no se ha generado el cuadro final.</p>
+        </div>
+
+        <div id="match2-arbol-container" class="hidden bg-mldark-900 p-5 rounded-2xl border border-amber-500/30 space-y-6">
+          <p class="text-xs text-slate-500 italic text-center py-8">Genera el cuadro final para visualizar el árbol esquemático de campeones.</p>
+        </div>
+      </div>
+
+      <!-- TAB 5: ÁRBOL ESQUEMÁTICO POR TABLAS / BLOQUES -->
+      <div id="tab-content-arbol" class="hidden bg-mldark-800/90 border border-slate-800 rounded-2xl p-5 md:p-6 shadow-xl space-y-6">
+        <div class="border-b border-slate-800 pb-4 flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <h3 class="text-sm md:text-base font-black text-amber-400 uppercase flex items-center gap-2">
+              <i class="fa-solid fa-sitemap"></i> ÁRBOL ESQUEMÁTICO POR TABLAS (MATCH 1)
+            </h3>
+            <p class="text-xs text-slate-400">Esquema gráfico visual dividido en tablas de 8 partidas con avatares y captura individual.</p>
+          </div>
+          <span class="text-[11px] text-slate-400">Tablas de 16 Participantes</span>
+        </div>
+        
+        <div id="arbol-esquematico-container" class="space-y-8">
+          <p class="text-xs text-slate-500 italic text-center py-6">Genera los enfrentamientos desde el panel de Admin para ver el árbol por bloques.</p>
         </div>
       </div>
 
@@ -573,20 +646,22 @@
     let isSuperAdmin = false;
     let currentAdminRoomNum = null;
     let equiposCacheObj = {};
+    let equiposAvatarObj = {};
     let rondaSeleccionada = 1;
+    let rondaMatch2Seleccionada = 1;
+    let subVistaMatch2 = 'partidas';
     let datosBracketServidor = null;
+    let datosMatch2Servidor = null;
     let usuarioIdAutenticado = null;
     let fechasSeleccionadasAdmin = {};
     let ocultarConcluidosAdmin = {};
+    let mostrarCompletadosMatch2 = true;
+    let rondasBloquesCache = {};
 
     let activeChatMatchInfo = null;
     let activeChatSubTab = 'general';
 
     document.addEventListener('DOMContentLoaded', () => {
-      window.addEventListener('resize', () => {
-        if (datosBracketServidor) redibujarConectoresSVG();
-      });
-
       auth.onAuthStateChanged((user) => {
         if (user) {
           isAdmin = true;
@@ -758,6 +833,39 @@
         });
     }
 
+    function procesarImagenAvatar(file, callback) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const MAX_SIZE = 180;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > height) {
+            if (width > MAX_SIZE) {
+              height *= MAX_SIZE / width;
+              width = MAX_SIZE;
+            }
+          } else {
+            if (height > MAX_SIZE) {
+              width *= MAX_SIZE / height;
+              height = MAX_SIZE;
+            }
+          }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          callback(canvas.toDataURL('image/jpeg', 0.8));
+        };
+        img.onerror = () => callback(e.target.result);
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
     function enviarInscripcionConCodigo() {
       const entryCode = document.getElementById('entry-code-input').value.trim().toUpperCase();
       const nombreEquipo = document.getElementById('team-name').value.trim();
@@ -765,6 +873,7 @@
       const capId = document.getElementById('cap-id').value.trim();
       const capServer = document.getElementById('cap-server').value.trim();
       const capPhone = document.getElementById('cap-phone').value.trim();
+      const avatarInput = document.getElementById('cap-avatar-file');
 
       if (!entryCode) {
         mostrarToast("Ingresa el código de inscripción entregado por el Admin", "warning");
@@ -773,6 +882,11 @@
 
       if (!nombreEquipo || !capNick || !capId || !capServer || !capPhone) {
         mostrarToast("Completa todos los datos requeridos", "warning");
+        return;
+      }
+
+      if (equiposCacheObj[nombreEquipo]) {
+        mostrarToast(`El nombre "${nombreEquipo}" ya está registrado. Elige otro.`, "error");
         return;
       }
 
@@ -806,45 +920,59 @@
           return;
         }
 
-        db.ref(`torneos/${currentMode}/codigos_invitacion/${entryCode}`).update({ usado: true, fechaUso: Date.now() });
+        const completarRegistroEnFirebase = (avatarBase64 = "") => {
+          db.ref(`torneos/${currentMode}/codigos_invitacion/${entryCode}`).update({ usado: true, fechaUso: Date.now() });
 
-        db.ref(`torneos/${currentMode}/equipos`).push({ nombreEquipo, jugadores, codigoUsado: entryCode }, (error) => {
-          if (!error) {
-            if (typeof GOOGLE_SCRIPT_URL !== 'undefined' && GOOGLE_SCRIPT_URL !== "") {
-              setTimeout(() => {
-                fetch(GOOGLE_SCRIPT_URL, {
-                  method: 'POST',
-                  mode: 'no-cors',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    nombreEquipo: nombreEquipo,
-                    capNick: capNick,
-                    capId: capId,
-                    capServer: capServer,
-                    capPhone: capPhone,
-                    entryCode: entryCode
-                  })
-                }).catch(err => console.log("Error Sheets:", err));
-              }, 10);
+          db.ref(`torneos/${currentMode}/equipos`).push({
+            nombreEquipo,
+            avatar: avatarBase64,
+            jugadores,
+            codigoUsado: entryCode
+          }, (error) => {
+            if (!error) {
+              if (typeof GOOGLE_SCRIPT_URL !== 'undefined' && GOOGLE_SCRIPT_URL !== "") {
+                setTimeout(() => {
+                  fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      nombreEquipo: nombreEquipo,
+                      capNick: capNick,
+                      capId: capId,
+                      capServer: capServer,
+                      capPhone: capPhone,
+                      entryCode: entryCode
+                    })
+                  }).catch(err => console.log("Error Sheets:", err));
+                }, 10);
+              }
+
+              mostrarToast("¡Inscripción exitosa!", "success");
+              document.getElementById('entry-code-input').value = '';
+              document.getElementById('team-name').value = '';
+              document.getElementById('cap-nick').value = '';
+              document.getElementById('cap-id').value = '';
+              document.getElementById('cap-server').value = '';
+              document.getElementById('cap-phone').value = '';
+              if (avatarInput) avatarInput.value = '';
+              if (currentMode !== '1v1') construirInputsJugadores();
+              volverPasoYape();
+              cambiarTab('arbol');
             }
+          });
+        };
 
-            mostrarToast("¡Inscripción exitosa!", "success");
-            document.getElementById('entry-code-input').value = '';
-            document.getElementById('team-name').value = '';
-            document.getElementById('cap-nick').value = '';
-            document.getElementById('cap-id').value = '';
-            document.getElementById('cap-server').value = '';
-            document.getElementById('cap-phone').value = '';
-            if (currentMode !== '1v1') construirInputsJugadores();
-            volverPasoYape();
-            cambiarTab('bracket');
-          }
-        });
+        if (avatarInput && avatarInput.files && avatarInput.files[0]) {
+          procesarImagenAvatar(avatarInput.files[0], (avatarBase64) => completarRegistroEnFirebase(avatarBase64));
+        } else {
+          completarRegistroEnFirebase("");
+        }
       });
     }
 
     function cambiarTab(tab) {
-      ['registro', 'equipos', 'bracket', 'arbol'].forEach(t => {
+      ['registro', 'equipos', 'bracket', 'match2', 'arbol'].forEach(t => {
         const el = document.getElementById(`tab-content-${t}`);
         const btn = document.getElementById(`tab-btn-${t}`);
         if (el) el.classList.add('hidden');
@@ -856,7 +984,33 @@
       if (activeBtn) activeBtn.className = "px-4 py-2 text-xs font-bold rounded-lg bg-amber-500 text-slate-950 transition cursor-pointer whitespace-nowrap";
 
       if (tab === 'arbol') {
-        setTimeout(() => redibujarConectoresSVG(), 50);
+        renderizarArbolPorBloques();
+      }
+      if (tab === 'match2') {
+        renderizarMatch2();
+        renderizarArbolMatch2();
+      }
+    }
+
+    function cambiarSubVistaMatch2(vista) {
+      subVistaMatch2 = vista;
+      const btnPartidas = document.getElementById('m2-subview-partidas');
+      const btnArbol = document.getElementById('m2-subview-arbol');
+      const contPartidas = document.getElementById('match2-cuadro-container');
+      const contArbol = document.getElementById('match2-arbol-container');
+
+      if (vista === 'partidas') {
+        btnPartidas.className = "px-3 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500 text-slate-950 cursor-pointer transition";
+        btnArbol.className = "px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white cursor-pointer transition";
+        contPartidas.classList.remove('hidden');
+        contArbol.classList.add('hidden');
+        renderizarMatch2();
+      } else {
+        btnArbol.className = "px-3 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500 text-slate-950 cursor-pointer transition";
+        btnPartidas.className = "px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white cursor-pointer transition";
+        contPartidas.classList.add('hidden');
+        contArbol.classList.remove('hidden');
+        renderizarArbolMatch2();
       }
     }
 
@@ -933,16 +1087,32 @@
       if (currentMode) sincronizarDatosFirebase();
     }
 
+    function getAvatarForTeam(nombreEquipo) {
+      if (!nombreEquipo || nombreEquipo === 'PASE DIRECTO 🏆' || nombreEquipo === 'Pendiente' || nombreEquipo === 'Por Definir') {
+        return 'https://api.dicebear.com/7.x/bottts/svg?seed=placeholder';
+      }
+      return equiposAvatarObj[nombreEquipo]
+        ? equiposAvatarObj[nombreEquipo]
+        : `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(nombreEquipo)}`;
+    }
+
     function sincronizarDatosFirebase() {
+      db.ref(`torneos/${currentMode}/equipos`).off();
+      db.ref(`torneos/${currentMode}/bracket`).off();
+      db.ref(`torneos/${currentMode}/match2`).off();
+
       db.ref(`torneos/${currentMode}/equipos`).on('value', (snap) => {
         const data = snap.val();
         const container = document.getElementById('teams-list-container');
         container.innerHTML = '';
         equiposCacheObj = {};
+        equiposAvatarObj = {};
 
         if (!data) {
           container.innerHTML = `<p class="text-xs text-slate-500 italic">No hay registros aún...</p>`;
           document.getElementById('count-registered-teams').innerText = "0";
+          renderizarArbolPorBloques();
+          renderizarArbolMatch2();
           return;
         }
 
@@ -952,32 +1122,111 @@
         keys.forEach(key => {
           const eq = data[key];
           equiposCacheObj[eq.nombreEquipo] = eq.jugadores;
+          equiposAvatarObj[eq.nombreEquipo] = eq.avatar || '';
           let playersHtml = '';
           
-          eq.jugadores.forEach(j => {
-            let idInfo = isAdmin ? `<b class="text-slate-400">(${j.id} - ${j.server})</b>` : '';
+          (eq.jugadores || []).forEach(j => {
+            let idInfo = isAdmin ? `<b class="text-slate-400">(${escapeHTML(j.id)} - ${escapeHTML(j.server)})</b>` : '';
             playersHtml += `<div class="text-[11px] text-slate-300 bg-mldark-900 p-1.5 rounded mb-1 flex justify-between"><span>${escapeHTML(j.nick)} ${idInfo}</span> <span class="text-amber-400">${escapeHTML(j.rol)}</span></div>`;
           });
 
+          let avatarUrl = getAvatarForTeam(eq.nombreEquipo);
           let deleteBtn = isAdmin ? `<button onclick="eliminarEquipo('${key}')" class="text-rose-400 hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>` : '';
 
           container.innerHTML += `
             <div class="team-card bg-mldark-900 border border-slate-800 p-4 rounded-xl" data-teamname="${escapeHTML(eq.nombreEquipo).toLowerCase()}">
               <div class="flex justify-between items-center mb-2 pb-2 border-b border-slate-800">
-                <span class="font-bold text-amber-400 text-sm">🛡️ ${escapeHTML(eq.nombreEquipo)}</span>
+                <div class="flex items-center gap-2.5">
+                  <img src="${avatarUrl}" class="w-9 h-9 rounded-lg object-cover border border-amber-500/50">
+                  <span class="font-bold text-amber-400 text-sm">🛡️ ${escapeHTML(eq.nombreEquipo)}</span>
+                </div>
                 ${deleteBtn}
               </div>
               <div>${playersHtml}</div>
             </div>
           `;
         });
+
+        renderizarRondasYBracket();
+        renderizarArbolPorBloques();
+        renderizarMatch2();
+        renderizarArbolMatch2();
       });
 
       db.ref(`torneos/${currentMode}/bracket`).on('value', (snap) => {
         datosBracketServidor = snap.val();
         renderizarRondasYBracket();
-        renderizarArbolEsquematico();
+        renderizarArbolPorBloques();
+        evaluarEstadoMatch1YMatch2();
       });
+
+      db.ref(`torneos/${currentMode}/match2`).on('value', (snap) => {
+        datosMatch2Servidor = snap.val();
+        renderizarMatch2();
+        renderizarArbolMatch2();
+        evaluarEstadoMatch1YMatch2();
+      });
+    }
+
+    function calcularFinMatch1PorTablas() {
+      if (!datosBracketServidor) return false;
+      const partidosRonda1 = datosBracketServidor['ronda_1'] || [];
+      if (partidosRonda1.length === 0) return false;
+
+      const totalRondasExistentes = Object.keys(datosBracketServidor).length;
+      const rondasRequeridasPorTabla = Math.min(4, Math.ceil(Math.log2(partidosRonda1.length)) + 1);
+
+      if (totalRondasExistentes < rondasRequeridasPorTabla) return false;
+
+      const partidosRondaFinal = datosBracketServidor[`ronda_${rondasRequeridasPorTabla}`] || [];
+      if (partidosRondaFinal.length < 2) return false;
+
+      return partidosRondaFinal.every(p => p.ganador && p.ganador !== "Pendiente");
+    }
+
+    function evaluarEstadoMatch1YMatch2() {
+      const btnSortear1 = document.getElementById('btn-sortear-match1');
+      const btnContinuar1 = document.getElementById('btn-continuar-match1');
+      const btnAvanzar1 = document.getElementById('btn-avanzar-match1');
+      const btnCrearMatch2 = document.getElementById('btn-crear-match2-admin');
+      const btnAvanzarMatch2 = document.getElementById('btn-avanzar-match2');
+      const tabMatch2 = document.getElementById('tab-btn-match2');
+
+      const match1Completado = calcularFinMatch1PorTablas();
+
+      if (match1Completado) {
+        btnSortear1?.classList.add('hidden');
+        btnContinuar1?.classList.add('hidden');
+        btnAvanzar1?.classList.add('hidden');
+
+        btnCrearMatch2?.classList.remove('hidden');
+        btnCrearMatch2?.classList.add('flex');
+        tabMatch2?.classList.remove('hidden');
+        tabMatch2?.classList.add('flex');
+
+        if (datosMatch2Servidor && datosMatch2Servidor.rondas) {
+          btnAvanzarMatch2?.classList.remove('hidden');
+          btnAvanzarMatch2?.classList.add('flex');
+        } else {
+          btnAvanzarMatch2?.classList.add('hidden');
+          btnAvanzarMatch2?.classList.remove('flex');
+        }
+      } else {
+        btnSortear1?.classList.remove('hidden');
+        btnContinuar1?.classList.remove('hidden');
+        btnAvanzar1?.classList.remove('hidden');
+        btnCrearMatch2?.classList.add('hidden');
+        btnCrearMatch2?.classList.remove('flex');
+        btnAvanzarMatch2?.classList.add('hidden');
+        btnAvanzarMatch2?.classList.remove('flex');
+        if (!datosMatch2Servidor) {
+          tabMatch2?.classList.add('hidden');
+          tabMatch2?.classList.remove('flex');
+        } else {
+          tabMatch2?.classList.remove('hidden');
+          tabMatch2?.classList.add('flex');
+        }
+      }
     }
 
     function escapeHTML(str) {
@@ -1020,6 +1269,11 @@
       renderizarRondasYBracket();
     }
 
+    function toggleMostrarCompletadosMatch2() {
+      mostrarCompletadosMatch2 = !mostrarCompletadosMatch2;
+      renderizarMatch2();
+    }
+
     function obtenerAdminsActivos() {
       const selectEl = document.getElementById('cfg-active-admins');
       return selectEl ? parseInt(selectEl.value) : 10;
@@ -1028,6 +1282,7 @@
     function renderizarRondasYBracket() {
       const roundsContainer = document.getElementById('rounds-filter-container');
       const matchesContainer = document.getElementById('matches-container');
+      if (!roundsContainer || !matchesContainer) return;
 
       roundsContainer.innerHTML = '';
       matchesContainer.innerHTML = '';
@@ -1114,6 +1369,9 @@
             let eq1Style = "bg-mldark-900 border-slate-800 text-cyan-400 font-bold";
             let eq2Style = "bg-mldark-900 border-slate-800 text-rose-400 font-bold";
 
+            let img1 = getAvatarForTeam(p.equipo1);
+            let img2 = getAvatarForTeam(p.equipo2);
+
             if (isFinished) {
               if (p.ganador === p.equipo1) {
                 eq1Style = "bg-emerald-500/10 border-emerald-500/40 text-emerald-400 font-black";
@@ -1177,12 +1435,14 @@
                     </div>
                   </div>
                   <div class="space-y-2 mb-2">
-                    <div class="p-3 rounded-xl border ${eq1Style} flex justify-between items-center text-sm">
-                      <span>${p.ganador === p.equipo1 ? '🏆 ' : ''}${escapeHTML(p.equipo1)}</span>
+                    <div class="p-2.5 rounded-xl border ${eq1Style} flex items-center gap-2.5 text-sm">
+                      <img src="${img1}" class="w-7 h-7 rounded-full object-cover border border-cyan-400/60 shrink-0">
+                      <span class="truncate">${p.ganador === p.equipo1 ? '🏆 ' : ''}${escapeHTML(p.equipo1)}</span>
                     </div>
                     <div class="text-center text-[10px] font-black text-slate-600 tracking-widest">VS</div>
-                    <div class="p-3 rounded-xl border ${eq2Style} flex justify-between items-center text-sm">
-                      <span>${p.ganador === p.equipo2 ? '🏆 ' : ''}${escapeHTML(p.equipo2)}</span>
+                    <div class="p-2.5 rounded-xl border ${eq2Style} flex items-center gap-2.5 text-sm">
+                      <img src="${img2}" class="w-7 h-7 rounded-full object-cover border border-rose-400/60 shrink-0">
+                      <span class="truncate">${p.ganador === p.equipo2 ? '🏆 ' : ''}${escapeHTML(p.equipo2)}</span>
                     </div>
                   </div>
                   ${chatBtnHtml}
@@ -1224,6 +1484,291 @@
           </div>
         `;
       }
+    }
+
+    function cambiarRondaBloqueArbol(numBloque, nuevaRonda) {
+      rondasBloquesCache[numBloque] = nuevaRonda;
+      renderizarArbolPorBloques();
+    }
+
+    function renderizarArbolPorBloques() {
+      const container = document.getElementById('arbol-esquematico-container');
+      if (!container) return;
+
+      container.innerHTML = '';
+      if (!datosBracketServidor) {
+        container.innerHTML = `<p class="text-xs text-slate-500 italic text-center py-6">Genera los enfrentamientos desde el panel de Admin para ver el árbol por bloques.</p>`;
+        return;
+      }
+
+      const totalRondas = Object.keys(datosBracketServidor).length;
+      const partidosRonda1 = datosBracketServidor['ronda_1'] || [];
+
+      if (partidosRonda1.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-500 italic text-center py-6">Aún no se han generado enfrentamientos.</p>`;
+        return;
+      }
+
+      const PARTIDAS_POR_TABLA = 8;
+      const totalBloques = Math.ceil(partidosRonda1.length / PARTIDAS_POR_TABLA) || 1;
+
+      for (let b = 0; b < totalBloques; b++) {
+        let numBloque = b + 1;
+        let rActivaBloque = rondasBloquesCache[numBloque] || 1;
+        if (rActivaBloque > totalRondas) rActivaBloque = totalRondas;
+
+        let partidosRondaSel = datosBracketServidor[`ronda_${rActivaBloque}`] || [];
+        let partidosPorBloqueEnRonda = Math.max(1, Math.floor(PARTIDAS_POR_TABLA / Math.pow(2, rActivaBloque - 1)));
+        let inicioIdx = b * partidosPorBloqueEnRonda;
+        let finIdx = inicioIdx + partidosPorBloqueEnRonda;
+
+        let partidosBloqueActual = partidosRondaSel.slice(inicioIdx, finIdx);
+        if (partidosBloqueActual.length === 0 && b === 0) partidosBloqueActual = partidosRondaSel;
+
+        let mitad = Math.ceil(partidosBloqueActual.length / 2) || 1;
+        let ladoIzq = partidosBloqueActual.slice(0, mitad);
+        let ladoDer = partidosBloqueActual.slice(mitad);
+
+        let bloqueId = `bloque-captura-${numBloque}`;
+
+        let botonesRondaHtml = '';
+        let maxRondaTabs = Math.min(4, totalRondas);
+        for (let r = 1; r <= maxRondaTabs; r++) {
+          let btnActive = r === rActivaBloque;
+          let rName = r === 1 ? 'R1 (Octavos)' : (r === 2 ? 'R2 (Cuartos)' : (r === 3 ? 'R3 (Semifinal)' : `R${r} (Final)`));
+          botonesRondaHtml += `
+            <button onclick="cambiarRondaBloqueArbol(${numBloque}, ${r})" class="px-2.5 py-1 rounded text-[10px] font-bold transition cursor-pointer ${btnActive ? 'bg-amber-500 text-slate-950 shadow' : 'bg-mldark-800 text-slate-400 hover:text-white'}">
+              ${rName}
+            </button>
+          `;
+        }
+
+        let renderMatchCard = (p, labelIdx) => {
+          if (!p) return '';
+          let g = p.ganador !== 'Pendiente';
+          return `
+            <div class="bg-mldark-800 border border-slate-700/80 p-2 rounded-xl text-[10px] space-y-1 shadow">
+              <div class="flex justify-between text-[8px] text-slate-400 font-bold">
+                <span>MATCH #${labelIdx}</span>
+                <span class="text-amber-400">${g ? '🏆 ' + escapeHTML(p.ganador) : ''}</span>
+              </div>
+              <div class="flex items-center gap-1.5 font-bold text-cyan-400 truncate">
+                <img src="${getAvatarForTeam(p.equipo1)}" class="w-4 h-4 rounded-full object-cover shrink-0 border border-cyan-400/50">
+                <span class="truncate">${escapeHTML(p.equipo1)}</span>
+              </div>
+              <div class="flex items-center gap-1.5 font-bold text-rose-400 truncate">
+                <img src="${getAvatarForTeam(p.equipo2)}" class="w-4 h-4 rounded-full object-cover shrink-0 border border-rose-400/50">
+                <span class="truncate">${escapeHTML(p.equipo2)}</span>
+              </div>
+            </div>
+          `;
+        };
+
+        let cuerpoGraficoHtml = '';
+
+        if (partidosBloqueActual.length === 0) {
+          cuerpoGraficoHtml = `
+            <div class="p-6 text-center text-xs text-slate-400 bg-mldark-800/50 rounded-xl border border-slate-800">
+              Esta tabla completó sus llaves previas o se integró en la llave superior.
+            </div>
+          `;
+        } else if (rActivaBloque === 4 || partidosBloqueActual.length === 1) {
+          let pFinal = partidosBloqueActual[0] || { equipo1: 'Pendiente', equipo2: 'Pendiente', ganador: 'Pendiente' };
+          cuerpoGraficoHtml = `
+            <div class="flex flex-col items-center justify-center p-6 bg-mldark-800 border border-amber-400/60 rounded-2xl text-center space-y-4 shadow-inner">
+              <span class="text-xs font-black text-amber-400 uppercase">🏆 GRAN FINAL DE TABLA #${numBloque}</span>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center w-full">
+                <div class="bg-mldark-900 p-3 rounded-xl border border-cyan-500/40 font-bold text-cyan-400 flex items-center justify-center gap-2">
+                  <img src="${getAvatarForTeam(pFinal.equipo1)}" class="w-6 h-6 rounded-full object-cover">
+                  <span class="truncate">${escapeHTML(pFinal.equipo1)}</span>
+                </div>
+                <div class="text-amber-400 font-black text-sm">VS</div>
+                <div class="bg-mldark-900 p-3 rounded-xl border border-rose-500/40 font-bold text-rose-400 flex items-center justify-center gap-2">
+                  <img src="${getAvatarForTeam(pFinal.equipo2)}" class="w-6 h-6 rounded-full object-cover">
+                  <span class="truncate">${escapeHTML(pFinal.equipo2)}</span>
+                </div>
+              </div>
+              <div class="pt-2 border-t border-slate-700 w-full">
+                <span class="text-[9px] text-slate-400 uppercase block">CAMPEÓN DE TABLA</span>
+                <span class="text-sm font-black text-amber-400">${pFinal.ganador !== 'Pendiente' ? '👑 ' + escapeHTML(pFinal.ganador) : 'EN DISPUTA'}</span>
+              </div>
+            </div>
+          `;
+        } else if (rActivaBloque === 3 || partidosBloqueActual.length === 2) {
+          let pIzq = ladoIzq[0];
+          let pDer = ladoDer[0];
+          let ganIzq = pIzq && pIzq.ganador !== 'Pendiente' ? pIzq.ganador : 'Pendiente';
+          let ganDer = pDer && pDer.ganador !== 'Pendiente' ? pDer.ganador : 'Pendiente';
+
+          cuerpoGraficoHtml = `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+              <div class="space-y-3">
+                <h5 class="text-[9px] font-bold text-amber-400 text-center uppercase">◀ SEMIFINAL IZQUIERDA</h5>
+                <div class="flex items-center gap-2">
+                  <div class="flex-1">${renderMatchCard(pIzq, inicioIdx + 1)}</div>
+                  <div class="w-3 h-12 bracket-pair-left shrink-0 hidden md:block"></div>
+                  <div class="bg-mldark-800 border border-amber-500/40 p-2.5 rounded-xl text-[9px] font-bold text-amber-300 w-32 text-center shrink-0 hidden md:block shadow">
+                    <span class="text-[7px] text-slate-400 block uppercase">Finalista Izq</span>
+                    <div class="flex items-center justify-center gap-1 mt-1 text-white truncate">
+                      <img src="${getAvatarForTeam(ganIzq)}" class="w-4 h-4 rounded-full object-cover">
+                      <span class="truncate font-bold">${escapeHTML(ganIzq)}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="space-y-3">
+                <h5 class="text-[9px] font-bold text-amber-400 text-center uppercase">SEMIFINAL DERECHA ▶</h5>
+                <div class="flex items-center gap-2">
+                  <div class="bg-mldark-800 border border-amber-500/40 p-2.5 rounded-xl text-[9px] font-bold text-amber-300 w-32 text-center shrink-0 hidden md:block shadow">
+                    <span class="text-[7px] text-slate-400 block uppercase">Finalista Der</span>
+                    <div class="flex items-center justify-center gap-1 mt-1 text-white truncate">
+                      <img src="${getAvatarForTeam(ganDer)}" class="w-4 h-4 rounded-full object-cover">
+                      <span class="truncate font-bold">${escapeHTML(ganDer)}</span>
+                    </div>
+                  </div>
+                  <div class="w-3 h-12 bracket-pair-right shrink-0 hidden md:block"></div>
+                  <div class="flex-1">${renderMatchCard(pDer, inicioIdx + 2)}</div>
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          cuerpoGraficoHtml = `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start relative">
+              <div class="space-y-4">
+                <h5 class="text-[9px] font-bold text-amber-400 text-center uppercase mb-1">◀ LADO IZQUIERDO (R${rActivaBloque})</h5>
+          `;
+
+          for (let i = 0; i < ladoIzq.length; i += 2) {
+            let p1 = ladoIzq[i];
+            let p2 = ladoIzq[i + 1];
+            let matchNum1 = inicioIdx + i + 1;
+            let matchNum2 = inicioIdx + i + 2;
+
+            let gan1 = p1 && p1.ganador !== 'Pendiente' ? p1.ganador : 'Pendiente';
+            let gan2 = p2 && p2.ganador !== 'Pendiente' ? p2.ganador : 'Pendiente';
+
+            cuerpoGraficoHtml += `
+              <div class="flex items-center gap-2">
+                <div class="flex-1 space-y-2">
+                  ${renderMatchCard(p1, matchNum1)}
+                  ${p2 ? renderMatchCard(p2, matchNum2) : ''}
+                </div>
+                <div class="w-3 ${p2 ? 'h-20' : 'h-12'} bracket-pair-left shrink-0 hidden md:block"></div>
+                <div class="bg-mldark-800 border border-amber-500/40 p-2 rounded-xl text-[9px] font-bold text-amber-300 w-32 text-center shrink-0 hidden md:block shadow">
+                  <span class="text-[7px] text-slate-400 block uppercase">Avanzan a R${rActivaBloque + 1}</span>
+                  <div class="mt-1 space-y-1 text-left">
+                    <div class="flex items-center gap-1 truncate text-white">
+                      <img src="${getAvatarForTeam(gan1)}" class="w-3.5 h-3.5 rounded-full object-cover">
+                      <span class="truncate">${escapeHTML(gan1)}</span>
+                    </div>
+                    ${p2 ? `
+                    <div class="flex items-center gap-1 truncate text-white">
+                      <img src="${getAvatarForTeam(gan2)}" class="w-3.5 h-3.5 rounded-full object-cover">
+                      <span class="truncate">${escapeHTML(gan2)}</span>
+                    </div>` : ''}
+                  </div>
+                </div>
+              </div>
+            `;
+          }
+
+          cuerpoGraficoHtml += `
+              </div>
+              <div class="space-y-4">
+                <h5 class="text-[9px] font-bold text-amber-400 text-center uppercase mb-1">LADO DERECHO (R${rActivaBloque}) ▶</h5>
+          `;
+
+          for (let i = 0; i < ladoDer.length; i += 2) {
+            let p1 = ladoDer[i];
+            let p2 = ladoDer[i + 1];
+            let matchNum1 = inicioIdx + mitad + i + 1;
+            let matchNum2 = inicioIdx + mitad + i + 2;
+
+            let gan1 = p1 && p1.ganador !== 'Pendiente' ? p1.ganador : 'Pendiente';
+            let gan2 = p2 && p2.ganador !== 'Pendiente' ? p2.ganador : 'Pendiente';
+
+            cuerpoGraficoHtml += `
+              <div class="flex items-center gap-2">
+                <div class="bg-mldark-800 border border-amber-500/40 p-2 rounded-xl text-[9px] font-bold text-amber-300 w-32 text-center shrink-0 hidden md:block shadow">
+                  <span class="text-[7px] text-slate-400 block uppercase">Avanzan a R${rActivaBloque + 1}</span>
+                  <div class="mt-1 space-y-1 text-left">
+                    <div class="flex items-center gap-1 truncate text-white">
+                      <img src="${getAvatarForTeam(gan1)}" class="w-3.5 h-3.5 rounded-full object-cover">
+                      <span class="truncate">${escapeHTML(gan1)}</span>
+                    </div>
+                    ${p2 ? `
+                    <div class="flex items-center gap-1 truncate text-white">
+                      <img src="${getAvatarForTeam(gan2)}" class="w-3.5 h-3.5 rounded-full object-cover">
+                      <span class="truncate">${escapeHTML(gan2)}</span>
+                    </div>` : ''}
+                  </div>
+                </div>
+                <div class="w-3 ${p2 ? 'h-20' : 'h-12'} bracket-pair-right shrink-0 hidden md:block"></div>
+                <div class="flex-1 space-y-2">
+                  ${renderMatchCard(p1, matchNum1)}
+                  ${p2 ? renderMatchCard(p2, matchNum2) : ''}
+                </div>
+              </div>
+            `;
+          }
+
+          cuerpoGraficoHtml += `
+              </div>
+            </div>
+          `;
+        }
+
+        let htmlBloque = `
+          <div class="bg-mldark-900/90 border border-amber-500/30 p-4 sm:p-5 rounded-2xl space-y-4 shadow-xl relative">
+            <div class="flex flex-wrap items-center justify-between border-b border-slate-800 pb-3 gap-2">
+              <div>
+                <span class="font-black text-xs text-amber-400 uppercase tracking-wider">TABLA / BLOQUE #${numBloque}</span>
+                <p class="text-[10px] text-slate-400">Esquema de avances en tiempo real (Ronda ${rActivaBloque})</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="flex gap-1 bg-mldark-900 p-1 rounded-xl border border-slate-800">
+                  ${botonesRondaHtml}
+                </div>
+                <button onclick="tomarCapturaBloqueIndividual('${bloqueId}', ${numBloque}, ${rActivaBloque})" class="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 text-slate-950 font-black text-[11px] px-3.5 py-1.5 rounded-xl transition shadow-lg cursor-pointer flex items-center gap-1.5 uppercase shrink-0">
+                  <i class="fa-solid fa-camera text-slate-950"></i> Capturar Tabla #${numBloque}
+                </button>
+              </div>
+            </div>
+
+            <div id="${bloqueId}" class="bg-mldark-900 p-4 rounded-2xl border border-slate-800 space-y-4">
+              <div class="text-center border-b border-slate-800 pb-2 flex justify-between items-center px-2">
+                <span class="font-black text-[10px] text-amber-400">MINIONS 闇美</span>
+                <h4 class="font-black text-xs text-white uppercase tracking-widest">TABLA #${numBloque} &bull; RONDA ${rActivaBloque}</h4>
+                <span class="font-black text-[10px] text-cyan-400">${rActivaBloque === 4 ? '🏁 GRAN FINAL' : 'FASE EN CURSO'}</span>
+              </div>
+              ${cuerpoGraficoHtml}
+            </div>
+          </div>
+        `;
+
+        container.innerHTML += htmlBloque;
+      }
+    }
+
+    function tomarCapturaBloqueIndividual(containerId, numBloque, numRonda) {
+      const area = document.getElementById(containerId);
+      if (!area) return;
+
+      mostrarToast(`Generando imagen de Tabla #${numBloque} - Ronda ${numRonda}...`, "info");
+
+      html2canvas(area, {
+        backgroundColor: '#07090e',
+        scale: 2,
+        useCORS: true
+      }).then(canvas => {
+        const link = document.createElement('a');
+        link.download = `Tabla-${numBloque}-Ronda-${numRonda}-MINIONS.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        mostrarToast(`¡Tabla #${numBloque} (R${numRonda}) descargada!`, "success");
+      });
     }
 
     function abrirChatWhatsAppModal(rondaNum, idx, equipo1, equipo2) {
@@ -1373,162 +1918,6 @@
       });
     }
 
-    function renderizarArbolEsquematico() {
-      const container = document.getElementById('arbol-esquematico-container');
-      container.innerHTML = '';
-      
-      if (!datosBracketServidor) {
-        container.innerHTML = `<p class="text-xs text-slate-500 italic">Genera los enfrentamientos desde el panel de Admin para ver el árbol.</p>`;
-        return;
-      }
-      
-      const totalRondas = Object.keys(datosBracketServidor).length;
-
-      for (let r = 1; r <= totalRondas; r++) {
-        const partidos = datosBracketServidor[`ronda_${r}`] || [];
-
-        let columnaHtml = `
-          <div class="tree-column" data-ronda="${r}">
-            <div class="text-center text-xs font-black text-amber-400 border-b border-amber-500/20 pb-2 mb-2">
-              ${partidos.length === 1 ? '🏆 Final' : 'Ronda ' + r}
-            </div>
-        `;
-
-        for (let i = 0; i < partidos.length; i++) {
-          const p = partidos[i];
-
-          columnaHtml += `
-            <div class="tree-match-wrapper">
-              <div id="card-r${r}-m${i}" class="tree-card bg-mldark-800 border border-slate-700 p-2.5 rounded-xl shadow-lg text-[11px] z-10">
-                <div class="text-cyan-400 font-bold truncate ${p.ganador === p.equipo1 ? 'text-emerald-400 font-black' : ''}">
-                  ${p.ganador === p.equipo1 ? '🏆 ' : ''}${escapeHTML(p.equipo1)}
-                </div>
-                <div class="text-[9px] text-slate-500 my-0.5 text-center font-bold">VS</div>
-                <div class="text-rose-400 font-bold truncate ${p.ganador === p.equipo2 ? 'text-emerald-400 font-black' : ''}">
-                  ${p.ganador === p.equipo2 ? '🏆 ' : ''}${escapeHTML(p.equipo2)}
-                </div>
-              </div>
-            </div>
-          `;
-        }
-
-        columnaHtml += `</div>`;
-        container.innerHTML += columnaHtml;
-      }
-
-      setTimeout(() => redibujarConectoresSVG(), 50);
-    }
-
-    function redibujarConectoresSVG() {
-      const svg = document.getElementById('tree-svg-overlay');
-      const wrapper = document.querySelector('.tree-scroll-wrapper');
-      if (!svg || !wrapper || !datosBracketServidor) return;
-
-      const rectWrapper = wrapper.getBoundingClientRect();
-      const scrollLeft = wrapper.scrollLeft;
-      const scrollTop = wrapper.scrollTop;
-
-      svg.setAttribute('width', wrapper.scrollWidth);
-      svg.setAttribute('height', wrapper.scrollHeight);
-      svg.innerHTML = '';
-
-      const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
-      defs.innerHTML = `
-        <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#f59e0b" />
-        </marker>
-      `;
-      svg.appendChild(defs);
-
-      const totalRondas = Object.keys(datosBracketServidor).length;
-
-      for (let r = 1; r < totalRondas; r++) {
-        const partidosOrigen = datosBracketServidor[`ronda_${r}`] || [];
-
-        for (let i = 0; i < partidosOrigen.length; i += 2) {
-          const card1 = document.getElementById(`card-r${r}-m${i}`);
-          const card2 = document.getElementById(`card-r${r}-m${i+1}`);
-          const destCard = document.getElementById(`card-r${r+1}-m${Math.floor(i/2)}`);
-
-          if (card1 && destCard) {
-            const r1 = card1.getBoundingClientRect();
-            const rDest = destCard.getBoundingClientRect();
-
-            const x1 = (r1.right - rectWrapper.left) + scrollLeft;
-            const y1 = (r1.top + r1.height / 2 - rectWrapper.top) + scrollTop;
-
-            const xDest = (rDest.left - rectWrapper.left) + scrollLeft;
-            const yDest = (rDest.top + rDest.height / 2 - rectWrapper.top) + scrollTop;
-
-            const xMid = x1 + (xDest - x1) / 2;
-
-            if (card2) {
-              const r2 = card2.getBoundingClientRect();
-              const y2 = (r2.top + r2.height / 2 - rectWrapper.top) + scrollTop;
-
-              const path1 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-              path1.setAttribute('d', `M ${x1} ${y1} L ${xMid} ${y1} L ${xMid} ${yDest}`);
-              path1.setAttribute('stroke', '#f59e0b');
-              path1.setAttribute('stroke-width', '2');
-              path1.setAttribute('fill', 'none');
-              path1.setAttribute('stroke-linejoin', 'round');
-              svg.appendChild(path1);
-
-              const path2 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-              path2.setAttribute('d', `M ${x1} ${y2} L ${xMid} ${y2} L ${xMid} ${yDest}`);
-              path2.setAttribute('stroke', '#f59e0b');
-              path2.setAttribute('stroke-width', '2');
-              path2.setAttribute('fill', 'none');
-              path2.setAttribute('stroke-linejoin', 'round');
-              svg.appendChild(path2);
-
-              const pathCenter = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-              pathCenter.setAttribute('d', `M ${xMid} ${yDest} L ${xDest - 5} ${yDest}`);
-              pathCenter.setAttribute('stroke', '#f59e0b');
-              pathCenter.setAttribute('stroke-width', '2');
-              pathCenter.setAttribute('fill', 'none');
-              pathCenter.setAttribute('marker-end', 'url(#arrow)');
-              svg.appendChild(pathCenter);
-            } else {
-              const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-              path.setAttribute('d', `M ${x1} ${y1} L ${xMid} ${y1} L ${xMid} ${yDest} L ${xDest - 5} ${yDest}`);
-              path.setAttribute('stroke', '#f59e0b');
-              path.setAttribute('stroke-width', '2');
-              path.setAttribute('fill', 'none');
-              path.setAttribute('stroke-linejoin', 'round');
-              path.setAttribute('marker-end', 'url(#arrow)');
-              svg.appendChild(path);
-            }
-          }
-        }
-      }
-
-      const finalCard = document.getElementById(`card-r${totalRondas}-m0`);
-      const semiCard = document.getElementById(`card-r${totalRondas - 1}-m0`);
-
-      if (finalCard && semiCard && totalRondas > 1) {
-        const rSemi = semiCard.getBoundingClientRect();
-        const rFinal = finalCard.getBoundingClientRect();
-
-        const xSemi = (rSemi.right - rectWrapper.left) + scrollLeft;
-        const ySemi = (rSemi.top + rSemi.height / 2 - rectWrapper.top) + scrollTop;
-
-        const xFinal = (rFinal.left - rectWrapper.left) + scrollLeft;
-        const yFinal = (rFinal.top + rFinal.height / 2 - rectWrapper.top) + scrollTop;
-
-        const xMidFinal = xSemi + (xFinal - xSemi) / 2;
-
-        const pathFinal = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        pathFinal.setAttribute('d', `M ${xSemi} ${ySemi} L ${xMidFinal} ${ySemi} L ${xMidFinal} ${yFinal} L ${xFinal - 5} ${yFinal}`);
-        pathFinal.setAttribute('stroke', '#f59e0b');
-        pathFinal.setAttribute('stroke-width', '2.5');
-        pathFinal.setAttribute('fill', 'none');
-        pathFinal.setAttribute('stroke-linejoin', 'round');
-        pathFinal.setAttribute('marker-end', 'url(#arrow)');
-        svg.appendChild(pathFinal);
-      }
-    }
-
     function seleccionarRonda(numRonda) {
       rondaSeleccionada = numRonda;
       renderizarRondasYBracket();
@@ -1668,6 +2057,11 @@
     }
 
     function avanzarSiguienteRonda() {
+      if (calcularFinMatch1PorTablas()) {
+        mostrarToast("¡Campeones de Tablas definidos! Presiona 'Crear Cuadro Finalistas (Match 2)'", "info");
+        return;
+      }
+
       db.ref(`torneos/${currentMode}`).once('value', (snap) => {
         const dataTorneo = snap.val() || {};
         const equiposObj = dataTorneo.equipos || {};
@@ -1768,7 +2162,454 @@
         ganador: ganador,
         motivo: 'Victoria en Arena'
       }, () => {
+        confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
         mostrarToast(`Ganador registrado: ${ganador}`, "success");
+        evaluarEstadoMatch1YMatch2();
+      });
+    }
+
+    /* ================= FASE FINAL (MATCH 2) ================= */
+
+    function generarMatch2Finalistas() {
+      if (!isSuperAdmin && !isAdmin) return;
+
+      db.ref(`torneos/${currentMode}/bracket`).once('value', (snap) => {
+        const bracketData = snap.val() || {};
+        let rondasKeys = Object.keys(bracketData);
+
+        if (rondasKeys.length === 0) return mostrarToast("Primero debes realizar la Fase 1", "warning");
+
+        let ultimaRondaNum = rondasKeys.length;
+        let partidosFinalesRonda = bracketData[`ronda_${ultimaRondaNum}`] || [];
+        let finalistas = [];
+
+        partidosFinalesRonda.forEach(p => {
+          if (p.ganador && p.ganador !== "Pendiente") finalistas.push(p.ganador);
+        });
+
+        if (finalistas.length < 2) {
+          return mostrarToast("Se necesitan al menos 2 finalistas definidos en Match 1", "warning");
+        }
+
+        let partidosFinales = [];
+        for (let i = 0; i < finalistas.length; i += 2) {
+          partidosFinales.push({
+            equipo1: finalistas[i],
+            equipo2: finalistas[i + 1] || "PASE DIRECTO 🏆",
+            ganador: finalistas[i + 1] ? "Pendiente" : finalistas[i]
+          });
+        }
+
+        rondaMatch2Seleccionada = 1;
+        db.ref(`torneos/${currentMode}/match2`).set({
+          rondas: { ronda_1: partidosFinales },
+          granCampeon: "Pendiente"
+        }, () => {
+          mostrarToast("¡Cuadro de Finalistas (Match 2) activado!", "success");
+          cambiarTab('match2');
+        });
+      });
+    }
+
+    function avanzarRondaMatch2() {
+      if (!datosMatch2Servidor || !datosMatch2Servidor.rondas) return mostrarToast("No se ha creado el Match 2", "warning");
+
+      let rondasObj = datosMatch2Servidor.rondas;
+      let totalRondasM2 = Object.keys(rondasObj).length;
+      let partidosActuales = rondasObj[`ronda_${totalRondasM2}`] || [];
+
+      let hayPendientes = partidosActuales.some(p => p.ganador === "Pendiente");
+      if (hayPendientes) return mostrarToast("Define a los ganadores actuales del Match 2 antes de avanzar", "warning");
+
+      if (partidosActuales.length === 1 && partidosActuales[0].ganador !== "Pendiente") {
+        return mostrarToast(`¡Gran Campeón del Torneo: ${datosMatch2Servidor.granCampeon}!`, "success");
+      }
+
+      let ganadores = partidosActuales.map(p => p.ganador);
+      let siguientes = [];
+      let nuevaRondaM2 = totalRondasM2 + 1;
+
+      for (let i = 0; i < ganadores.length; i += 2) {
+        if (ganadores[i + 1]) {
+          siguientes.push({
+            equipo1: ganadores[i],
+            equipo2: ganadores[i + 1],
+            ganador: "Pendiente"
+          });
+        } else {
+          siguientes.push({
+            equipo1: ganadores[i],
+            equipo2: "PASE DIRECTO 🏆",
+            ganador: ganadores[i]
+          });
+        }
+      }
+
+      rondaMatch2Seleccionada = nuevaRondaM2;
+      db.ref(`torneos/${currentMode}/match2/rondas/ronda_${nuevaRondaM2}`).set(siguientes, () => {
+        mostrarToast(`¡Ronda ${nuevaRondaM2} del Match 2 generada!`, "success");
+      });
+    }
+
+    function seleccionarRondaMatch2(r) {
+      rondaMatch2Seleccionada = r;
+      renderizarMatch2();
+      renderizarArbolMatch2();
+    }
+
+    function renderizarMatch2() {
+      const container = document.getElementById('match2-cuadro-container');
+      if (!container) return;
+      container.innerHTML = '';
+
+      if (!datosMatch2Servidor || !datosMatch2Servidor.rondas) {
+        container.innerHTML = `<p class="text-xs text-slate-500 italic text-center py-8">Aún no se ha generado el cuadro final. Completa las tablas del Match 1 y presiona "Crear Cuadro Finalistas (Match 2)".</p>`;
+        return;
+      }
+
+      let rondasObj = datosMatch2Servidor.rondas;
+      let totalRondasM2 = Object.keys(rondasObj).length;
+      if (rondaMatch2Seleccionada > totalRondasM2) rondaMatch2Seleccionada = totalRondasM2;
+
+      let partidos = rondasObj[`ronda_${rondaMatch2Seleccionada}`] || [];
+      let matchesHtml = '';
+      let visiblesCount = 0;
+
+      let filtroRondasHtml = '';
+      for (let r = 1; r <= totalRondasM2; r++) {
+        let isActive = r === rondaMatch2Seleccionada;
+        let rLabel = (rondasObj[`ronda_${r}`] || []).length === 1 ? `Ronda ${r} (Gran Final)` : `Ronda ${r}`;
+        filtroRondasHtml += `
+          <button onclick="seleccionarRondaMatch2(${r})" class="px-3.5 py-1.5 rounded-xl text-xs cursor-pointer transition ${isActive ? 'bg-amber-500 text-slate-950 font-bold shadow' : 'bg-mldark-800 text-slate-400 hover:text-white border border-slate-700'}">
+            ${rLabel}
+          </button>
+        `;
+      }
+
+      partidos.forEach((p, idx) => {
+        let finalizado = p.ganador !== 'Pendiente';
+        let isPass = p.equipo2 === 'PASE DIRECTO 🏆';
+
+        if (finalizado && !mostrarCompletadosMatch2) return;
+        visiblesCount++;
+
+        matchesHtml += `
+          <div class="bg-mldark-800 border ${finalizado ? 'border-emerald-500/40' : 'border-amber-500/40'} p-4 rounded-xl space-y-2.5 shadow-lg">
+            <div class="flex justify-between text-[10px] ${finalizado ? 'text-emerald-400' : 'text-amber-400'} font-bold border-b border-slate-700 pb-2">
+              <span>FINAL MATCH #${idx + 1} (R${rondaMatch2Seleccionada})</span>
+              <span>${finalizado ? 'GANADOR: ' + escapeHTML(p.ganador) : 'EN JUEGO'}</span>
+            </div>
+            
+            <div class="p-2 rounded-lg bg-mldark-900 border ${p.ganador === p.equipo1 ? 'border-emerald-500/50' : 'border-slate-800'} text-xs font-bold text-cyan-400 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 truncate">
+                <img src="${getAvatarForTeam(p.equipo1)}" class="w-6 h-6 rounded-full object-cover border border-cyan-400">
+                <span class="truncate">${p.ganador === p.equipo1 ? '👑 ' : ''}${escapeHTML(p.equipo1)}</span>
+              </div>
+            </div>
+
+            <div class="text-[9px] text-slate-500 text-center font-bold">VS</div>
+
+            <div class="p-2 rounded-lg bg-mldark-900 border ${p.ganador === p.equipo2 ? 'border-emerald-500/50' : 'border-slate-800'} text-xs font-bold text-rose-400 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 truncate">
+                <img src="${getAvatarForTeam(p.equipo2)}" class="w-6 h-6 rounded-full object-cover border border-rose-400">
+                <span class="truncate">${p.ganador === p.equipo2 ? '👑 ' : ''}${escapeHTML(p.equipo2)}</span>
+              </div>
+            </div>
+
+            ${isAdmin && !isPass ? `
+              <div class="pt-2 border-t border-slate-700 space-y-1.5">
+                <div class="flex gap-2">
+                  <button onclick="declararGanadoraMatch2(${rondaMatch2Seleccionada}, ${idx}, '${escapeHTML(p.equipo1)}')" class="${p.ganador === p.equipo1 ? 'bg-emerald-600 text-white' : 'bg-amber-500/20 hover:bg-amber-500 hover:text-slate-950 text-amber-300'} text-[10px] py-1.5 rounded-lg w-1/2 font-bold cursor-pointer transition">
+                    ${p.ganador === p.equipo1 ? '✓ ' : ''}Gana ${escapeHTML(p.equipo1)}
+                  </button>
+                  <button onclick="declararGanadoraMatch2(${rondaMatch2Seleccionada}, ${idx}, '${escapeHTML(p.equipo2)}')" class="${p.ganador === p.equipo2 ? 'bg-emerald-600 text-white' : 'bg-amber-500/20 hover:bg-amber-500 hover:text-slate-950 text-amber-300'} text-[10px] py-1.5 rounded-lg w-1/2 font-bold cursor-pointer transition">
+                    ${p.ganador === p.equipo2 ? '✓ ' : ''}Gana ${escapeHTML(p.equipo2)}
+                  </button>
+                </div>
+                ${finalizado ? `<p class="text-[9px] text-slate-400 text-center italic">Puedes pulsar el otro botón si hubo un error al elegir ganador.</p>` : ''}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      });
+
+      if (visiblesCount === 0 && partidos.length > 0) {
+        matchesHtml = `
+          <div class="col-span-full py-8 text-center space-y-2 bg-mldark-800/60 rounded-2xl border border-amber-500/20">
+            <p class="text-xs text-emerald-400 font-bold">✅ Todas las partidas de la Ronda ${rondaMatch2Seleccionada} están completadas.</p>
+            <p class="text-[11px] text-slate-400">Pulsa "Mostrar Completadas" arriba para verlas o corregir algún resultado.</p>
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="space-y-6">
+          <div class="flex flex-wrap justify-between items-center border-b border-amber-500/30 pb-3 gap-3">
+            <div>
+              <h4 class="font-black text-sm text-amber-400 uppercase">ENFRENTAMIENTOS DE CAMPEONES (RONDA ${rondaMatch2Seleccionada})</h4>
+              <p class="text-[11px] text-slate-400">GRAN CAMPEÓN DEL TORNEO: <span class="text-amber-300 font-bold">${escapeHTML(datosMatch2Servidor.granCampeon || 'En Disputa')}</span></p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="toggleMostrarCompletadosMatch2()" class="bg-mldark-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid ${mostrarCompletadosMatch2 ? 'fa-eye-slash' : 'fa-eye'}"></i>
+                <span>${mostrarCompletadosMatch2 ? 'Ocultar Completadas' : 'Mostrar Completadas'}</span>
+              </button>
+              <div class="flex flex-wrap gap-1.5">
+                ${filtroRondasHtml}
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${matchesHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderizarArbolMatch2() {
+      const container = document.getElementById('match2-arbol-container');
+      if (!container) return;
+      container.innerHTML = '';
+
+      if (!datosMatch2Servidor || !datosMatch2Servidor.rondas) {
+        container.innerHTML = `<p class="text-xs text-slate-500 italic text-center py-8">Genera el cuadro final para visualizar el árbol esquemático de campeones.</p>`;
+        return;
+      }
+
+      const rondasObj = datosMatch2Servidor.rondas;
+      const totalRondasM2 = Object.keys(rondasObj).length;
+      if (rondaMatch2Seleccionada > totalRondasM2) rondaMatch2Seleccionada = totalRondasM2;
+
+      const partidosRondaSel = rondasObj[`ronda_${rondaMatch2Seleccionada}`] || [];
+      let mitad = Math.ceil(partidosRondaSel.length / 2) || 1;
+      let ladoIzq = partidosRondaSel.slice(0, mitad);
+      let ladoDer = partidosRondaSel.slice(mitad);
+
+      let botonesRondaHtml = '';
+      for (let r = 1; r <= totalRondasM2; r++) {
+        let btnActive = r === rondaMatch2Seleccionada;
+        let rName = (rondasObj[`ronda_${r}`] || []).length === 1 ? `R${r} (Gran Final)` : `Ronda ${r}`;
+        botonesRondaHtml += `
+          <button onclick="seleccionarRondaMatch2(${r})" class="px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer transition ${btnActive ? 'bg-amber-500 text-slate-950 shadow' : 'bg-mldark-800 text-slate-400 hover:text-white'}">
+            ${rName}
+          </button>
+        `;
+      }
+
+      let renderMatchCardM2 = (p, labelIdx) => {
+        if (!p) return '';
+        let g = p.ganador !== 'Pendiente';
+        return `
+          <div class="bg-mldark-800 border border-amber-500/40 p-2 rounded-xl text-[10px] space-y-1 shadow">
+            <div class="flex justify-between text-[8px] text-amber-400 font-bold">
+              <span>FINAL #${labelIdx}</span>
+              <span>${g ? '👑 ' + escapeHTML(p.ganador) : ''}</span>
+            </div>
+            <div class="flex items-center gap-1.5 font-bold text-cyan-400 truncate">
+              <img src="${getAvatarForTeam(p.equipo1)}" class="w-4 h-4 rounded-full object-cover shrink-0 border border-cyan-400/50">
+              <span class="truncate">${escapeHTML(p.equipo1)}</span>
+            </div>
+            <div class="flex items-center gap-1.5 font-bold text-rose-400 truncate">
+              <img src="${getAvatarForTeam(p.equipo2)}" class="w-4 h-4 rounded-full object-cover shrink-0 border border-rose-400/50">
+              <span class="truncate">${escapeHTML(p.equipo2)}</span>
+            </div>
+          </div>
+        `;
+      };
+
+      let cuerpoGraficoHtml = '';
+
+      if (partidosRondaSel.length === 1) {
+        let pFinal = partidosRondaSel[0];
+        cuerpoGraficoHtml = `
+          <div class="flex flex-col items-center justify-center p-6 bg-mldark-800 border border-amber-400/60 rounded-2xl text-center space-y-4 shadow-inner">
+            <span class="text-xs font-black text-amber-400 uppercase">👑 GRAN FINAL ABSOLUTA DEL TORNEO</span>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center w-full">
+              <div class="bg-mldark-900 p-3 rounded-xl border border-cyan-500/50 font-bold text-cyan-400 flex items-center justify-center gap-2">
+                <img src="${getAvatarForTeam(pFinal.equipo1)}" class="w-7 h-7 rounded-full object-cover">
+                <span class="truncate">${escapeHTML(pFinal.equipo1)}</span>
+              </div>
+              <div class="text-amber-400 font-black text-sm">VS</div>
+              <div class="bg-mldark-900 p-3 rounded-xl border border-rose-500/50 font-bold text-rose-400 flex items-center justify-center gap-2">
+                <img src="${getAvatarForTeam(pFinal.equipo2)}" class="w-7 h-7 rounded-full object-cover">
+                <span class="truncate">${escapeHTML(pFinal.equipo2)}</span>
+              </div>
+            </div>
+            <div class="pt-2 border-t border-slate-700 w-full">
+              <span class="text-[9px] text-slate-400 uppercase block">CAMPEÓN DEL TORNEO</span>
+              <span class="text-base font-black text-amber-400">${pFinal.ganador !== 'Pendiente' ? '👑 ' + escapeHTML(pFinal.ganador) : 'EN DISPUTA'}</span>
+            </div>
+          </div>
+        `;
+      } else if (partidosRondaSel.length === 2) {
+        let pIzq = ladoIzq[0];
+        let pDer = ladoDer[0];
+        let ganIzq = pIzq && pIzq.ganador !== 'Pendiente' ? pIzq.ganador : 'Pendiente';
+        let ganDer = pDer && pDer.ganador !== 'Pendiente' ? pDer.ganador : 'Pendiente';
+
+        cuerpoGraficoHtml = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+            <div class="space-y-3">
+              <h5 class="text-[9px] font-bold text-amber-400 text-center uppercase">◀ SEMIFINAL IZQUIERDA</h5>
+              <div class="flex items-center gap-2">
+                <div class="flex-1">${renderMatchCardM2(pIzq, 1)}</div>
+                <div class="w-3 h-12 bracket-pair-amber-left shrink-0 hidden md:block"></div>
+                <div class="bg-mldark-800 border border-amber-500/40 p-2.5 rounded-xl text-[9px] font-bold text-amber-300 w-32 text-center shrink-0 hidden md:block shadow">
+                  <span class="text-[7px] text-slate-400 block uppercase">Finalista Izq</span>
+                  <div class="flex items-center justify-center gap-1 mt-1 text-white truncate">
+                    <img src="${getAvatarForTeam(ganIzq)}" class="w-4 h-4 rounded-full object-cover">
+                    <span class="truncate font-bold">${escapeHTML(ganIzq)}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              <h5 class="text-[9px] font-bold text-amber-400 text-center uppercase">SEMIFINAL DERECHA ▶</h5>
+              <div class="flex items-center gap-2">
+                <div class="bg-mldark-800 border border-amber-500/40 p-2.5 rounded-xl text-[9px] font-bold text-amber-300 w-32 text-center shrink-0 hidden md:block shadow">
+                  <span class="text-[7px] text-slate-400 block uppercase">Finalista Der</span>
+                  <div class="flex items-center justify-center gap-1 mt-1 text-white truncate">
+                    <img src="${getAvatarForTeam(ganDer)}" class="w-4 h-4 rounded-full object-cover">
+                    <span class="truncate font-bold">${escapeHTML(ganDer)}</span>
+                  </div>
+                </div>
+                <div class="w-3 h-12 bracket-pair-amber-right shrink-0 hidden md:block"></div>
+                <div class="flex-1">${renderMatchCardM2(pDer, 2)}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        cuerpoGraficoHtml = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start relative">
+            <div class="space-y-4">
+              <h5 class="text-[9px] font-bold text-amber-400 text-center uppercase mb-1">◀ LLAVE IZQUIERDA (R${rondaMatch2Seleccionada})</h5>
+        `;
+
+        for (let i = 0; i < ladoIzq.length; i += 2) {
+          let p1 = ladoIzq[i];
+          let p2 = ladoIzq[i + 1];
+          let gan1 = p1 && p1.ganador !== 'Pendiente' ? p1.ganador : 'Pendiente';
+          let gan2 = p2 && p2.ganador !== 'Pendiente' ? p2.ganador : 'Pendiente';
+
+          cuerpoGraficoHtml += `
+            <div class="flex items-center gap-2">
+              <div class="flex-1 space-y-2">
+                ${renderMatchCardM2(p1, i + 1)}
+                ${p2 ? renderMatchCardM2(p2, i + 2) : ''}
+              </div>
+              <div class="w-3 ${p2 ? 'h-20' : 'h-12'} bracket-pair-amber-left shrink-0 hidden md:block"></div>
+              <div class="bg-mldark-800 border border-amber-500/40 p-2 rounded-xl text-[9px] font-bold text-amber-300 w-32 text-center shrink-0 hidden md:block shadow">
+                <span class="text-[7px] text-slate-400 block uppercase">Avanzan a R${rondaMatch2Seleccionada + 1}</span>
+                <div class="mt-1 space-y-1 text-left">
+                  <div class="flex items-center gap-1 truncate text-white">
+                    <img src="${getAvatarForTeam(gan1)}" class="w-3.5 h-3.5 rounded-full object-cover">
+                    <span class="truncate">${escapeHTML(gan1)}</span>
+                  </div>
+                  ${p2 ? `
+                  <div class="flex items-center gap-1 truncate text-white">
+                    <img src="${getAvatarForTeam(gan2)}" class="w-3.5 h-3.5 rounded-full object-cover">
+                    <span class="truncate">${escapeHTML(gan2)}</span>
+                  </div>` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        cuerpoGraficoHtml += `
+            </div>
+            <div class="space-y-4">
+              <h5 class="text-[9px] font-bold text-amber-400 text-center uppercase mb-1">LLAVE DERECHA (R${rondaMatch2Seleccionada}) ▶</h5>
+        `;
+
+        for (let i = 0; i < ladoDer.length; i += 2) {
+          let p1 = ladoDer[i];
+          let p2 = ladoDer[i + 1];
+          let gan1 = p1 && p1.ganador !== 'Pendiente' ? p1.ganador : 'Pendiente';
+          let gan2 = p2 && p2.ganador !== 'Pendiente' ? p2.ganador : 'Pendiente';
+
+          cuerpoGraficoHtml += `
+            <div class="flex items-center gap-2">
+              <div class="bg-mldark-800 border border-amber-500/40 p-2 rounded-xl text-[9px] font-bold text-amber-300 w-32 text-center shrink-0 hidden md:block shadow">
+                <span class="text-[7px] text-slate-400 block uppercase">Avanzan a R${rondaMatch2Seleccionada + 1}</span>
+                <div class="mt-1 space-y-1 text-left">
+                  <div class="flex items-center gap-1 truncate text-white">
+                    <img src="${getAvatarForTeam(gan1)}" class="w-3.5 h-3.5 rounded-full object-cover">
+                    <span class="truncate">${escapeHTML(gan1)}</span>
+                  </div>
+                  ${p2 ? `
+                  <div class="flex items-center gap-1 truncate text-white">
+                    <img src="${getAvatarForTeam(gan2)}" class="w-3.5 h-3.5 rounded-full object-cover">
+                    <span class="truncate">${escapeHTML(gan2)}</span>
+                  </div>` : ''}
+                </div>
+              </div>
+              <div class="w-3 ${p2 ? 'h-20' : 'h-12'} bracket-pair-amber-right shrink-0 hidden md:block"></div>
+              <div class="flex-1 space-y-2">
+                ${renderMatchCardM2(p1, mitad + i + 1)}
+                ${p2 ? renderMatchCardM2(p2, mitad + i + 2) : ''}
+              </div>
+            </div>
+          `;
+        }
+
+        cuerpoGraficoHtml += `
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between border-b border-amber-500/30 pb-3 gap-2">
+          <div>
+            <span class="font-black text-xs text-amber-400 uppercase tracking-wider">ÁRBOL ESQUEMÁTICO DE CAMPEONES</span>
+            <p class="text-[10px] text-slate-400">Ronda ${rondaMatch2Seleccionada} de Fase Final</p>
+          </div>
+          <div class="flex gap-1 bg-mldark-800 p-1 rounded-xl border border-amber-500/30">
+            ${botonesRondaHtml}
+          </div>
+        </div>
+
+        <div id="arbol-match2-captura-area" class="bg-mldark-900 p-4 rounded-2xl border border-amber-500/20 space-y-4">
+          <div class="text-center border-b border-amber-500/20 pb-2 flex justify-between items-center px-2">
+            <span class="font-black text-[10px] text-amber-400">MINIONS 闇美</span>
+            <h4 class="font-black text-xs text-white uppercase tracking-widest">FASE FINAL &bull; RONDA ${rondaMatch2Seleccionada}</h4>
+            <span class="font-black text-[10px] text-cyan-400">MATCH 2</span>
+          </div>
+          ${cuerpoGraficoHtml}
+        </div>
+      `;
+    }
+
+    function declararGanadoraMatch2(rondaNum, idx, ganadora) {
+      db.ref(`torneos/${currentMode}/match2/rondas/ronda_${rondaNum}/${idx}`).update({ ganador: ganadora }, () => {
+        confetti({ particleCount: 150, spread: 90, origin: { y: 0.6 } });
+        let rondasObj = datosMatch2Servidor.rondas || {};
+        let partidosRonda = rondasObj[`ronda_${rondaNum}`] || [];
+        if (partidosRonda.length === 1) {
+          db.ref(`torneos/${currentMode}/match2`).update({ granCampeon: ganadora });
+          mostrarToast(`¡${ganadora} es el Gran Campeón del Torneo!`, "success");
+        } else {
+          mostrarToast(`Ganador actualizado en Match 2: ${ganadora}`, "success");
+        }
+      });
+    }
+
+    function tomarCapturaMatch2() {
+      const areaId = subVistaMatch2 === 'arbol' ? 'arbol-match2-captura-area' : 'match2-cuadro-container';
+      const area = document.getElementById(areaId);
+      if (!area) return;
+
+      mostrarToast("Generando captura...", "info");
+      html2canvas(area, { backgroundColor: '#07090e', scale: 2, useCORS: true }).then(canvas => {
+        const link = document.createElement('a');
+        link.download = `Finalistas-Match2-${subVistaMatch2}-MINIONS.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        mostrarToast("¡Captura descargada!", "success");
       });
     }
 
@@ -1778,7 +2619,13 @@
           db.ref(`torneos/${currentMode}`).remove((err) => {
             if (!err) {
               rondaSeleccionada = 1;
+              rondaMatch2Seleccionada = 1;
               datosBracketServidor = null;
+              datosMatch2Servidor = null;
+              equiposCacheObj = {};
+              equiposAvatarObj = {};
+              rondasBloquesCache = {};
+              evaluarEstadoMatch1YMatch2();
               mostrarToast("Se han borrado los datos del torneo.", "info");
             }
           });
@@ -1794,20 +2641,4 @@
     }
 
     function mostrarToast(msg, type = "info") {
-      const container = document.getElementById('toast-container');
-      const toast = document.createElement('div');
-      let color = "bg-mldark-800 border-slate-700 text-white";
-
-      if (type === "success") color = "bg-emerald-950 border-emerald-800 text-emerald-200";
-      if (type === "warning") color = "bg-amber-950 border-amber-800 text-amber-200";
-      if (type === "error") color = "bg-rose-950 border-rose-800 text-rose-200";
-
-      toast.className = `${color} border px-4 py-2.5 rounded-xl shadow-2xl text-xs font-semibold`;
-      toast.innerText = msg;
-      container.appendChild(toast);
-
-      setTimeout(() => toast.remove(), 3000);
-    }
-  </script>
-</body>
-</html>
+      const container = document.getElement
